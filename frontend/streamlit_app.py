@@ -24,20 +24,25 @@ st.session_state.setdefault("upload_generation", 0)
 st.markdown(
     """
     <style>
-    :root { color-scheme: dark; }
-    .stApp { background: #0b1220; color: #e8eef7; }
     .block-container { max-width: 1320px; padding: 2rem 2.2rem 3rem; }
-    [data-testid="stHeader"] { background: rgba(11, 18, 32, .94); }
-    [data-testid="stMetric"] { background: #131e30; border: 1px solid #26364c; border-radius: 12px; padding: 14px 16px; }
-    [data-testid="stVerticalBlockBorderWrapper"] { background: #101a2a; border-color: #26364c; border-radius: 14px; }
-    div.stButton > button[kind="primary"], div.stFormSubmitButton > button[kind="primary"] {
-        background: #2f6fbd; border: 1px solid #5592d7; color: #fff; min-height: 2.8rem;
-    }
+    [data-testid="stMetric"] { border-radius: 12px; padding: 14px 16px; }
+    [data-testid="stVerticalBlockBorderWrapper"] { border-radius: 14px; }
+    div.stButton > button[kind="primary"], div.stFormSubmitButton > button[kind="primary"] { min-height: 2.8rem; }
     div.stButton > button, div.stDownloadButton > button { border-radius: 9px; }
-    .eyebrow { color: #91add0; font-size: .78rem; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+    .eyebrow { font-size: .78rem; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
     @media (max-width: 760px) {
         .block-container { padding: 1rem .8rem 2rem; }
         h1 { font-size: 2rem !important; }
+        [data-testid="stHorizontalBlock"] {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: .75rem;
+        }
+        [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            width: 100%;
+        }
     }
     </style>
     """,

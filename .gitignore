@@ -9,6 +9,9 @@ __pycache__/
 .coverage
 htmlcov/
 .streamlit/
+!.streamlit/
+.streamlit/*
+!.streamlit/config.toml
 .env
 .env.*
 !.env.example

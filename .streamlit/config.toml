@@ -1,0 +1,22 @@
+[theme]
+base = "light"
+font = "sans serif"
+headingFont = "sans serif"
+codeFont = "monospace"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#1D4ED8"
+backgroundColor = "#F7F9FC"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#172033"
+borderColor = "#D5DEEA"
+linkColor = "#1D4ED8"
+
+[theme.dark]
+primaryColor = "#2563EB"
+backgroundColor = "#0B1220"
+secondaryBackgroundColor = "#131E30"
+textColor = "#E8EEF7"
+borderColor = "#354761"
+linkColor = "#93C5FD"
