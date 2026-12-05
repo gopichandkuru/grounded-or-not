@@ -1,44 +1,121 @@
 # Grounded or Not
 
-**A transparent baseline for checking whether claims in an AI-generated answer are supported by a trusted reference text.**
+**Evidence-Based AI Answer Verification**
 
-## Why this exists
-AI assistants can produce confident statements that are absent from their source material. Grounded or Not compares sentence-level candidate claims with reference sentences and returns evidence, a verdict, and an explanation.
+Grounded or Not is a local-first application that checks sentence-level claims in an AI-generated answer against a trusted reference document. It returns a verdict, a transparent heuristic score, an explanation, and the closest available evidence. PDF evidence retains its original page number.
+
+## Problem and solution
+
+Generated answers can include details that are absent from their sources. This project provides a deterministic, inspectable baseline for reviewing those claims. It does not call an external LLM or claim to establish truth; it helps a person find supporting or conflicting passages.
 
 ## Features
-- Sentence-level candidate claim extraction
-- Supported, unsupported, partially supported, and uncertain outcomes
-- Evidence snippets for matched claims
-- Numeric-detail and negation mismatch penalties
-- Streamlit user interface
-- FastAPI verification endpoint
-- Local, page-by-page PDF text extraction (PyMuPDF)
-- Original PDF page numbers attached to evidence
-- JSON report export
-- Automated tests
 
-## Quick start
-Python 3.10+ is recommended.
+- Professional Streamlit verification workspace for TXT and PDF references
+- FastAPI JSON text-verification endpoint and multipart PDF upload endpoint
+- Sentence-level candidate claim extraction
+- Supported, unsupported, partially supported, and uncertain verdicts
+- Evidence sentences with original PDF page references when available
+- Local PyMuPDF PDF text extraction, input validation, and scanned-document messaging
+- Claim summary metrics and downloadable JSON and PDF verification reports
+- Deterministic unit, API, PDF extraction, reporting, and Streamlit workflow tests
+
+## Technology
+
+- Python 3.10 or later
+- Streamlit for the interactive interface
+- FastAPI, Pydantic, and Uvicorn for the HTTP API
+- PyMuPDF for local PDF extraction and PDF report generation
+- pytest and httpx for automated tests
+
+No paid API key or external LLM is needed.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI[Streamlit UI] --> Extract[TXT/PDF input handling]
+    API[FastAPI endpoints] --> Extract
+    Extract --> Verify[Core claim verifier]
+    Verify --> Models[Report and evidence models]
+    Verify --> UI
+    Verify --> API
+    UI --> Export[JSON and PDF report export]
+```
+
+The UI and API call the same verifier. PDF extraction produces page-numbered text; the verifier carries page provenance only for evidence that maps to an extracted source page. The report renderer formats completed results and does not perform verification.
+
+## Project structure
+
+```text
+app/
+  api/              FastAPI routes, including PDF upload
+  core/             Claim extraction, matching, verification, PDF extraction, models
+  schemas/          Request validation and shared input limits
+  reporting.py      PDF verification report generation
+frontend/
+  streamlit_app.py  Streamlit application
+tests/              Unit, API, PDF, report, and UI workflow tests
+examples/            Self-written verification examples
+docs/                Engineering and submission notes
+requirements.txt     Runtime and test dependencies
+```
+
+## Installation
+
+From the repository root:
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+```
+
+Activate the environment, then install the declared dependencies:
+
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+```bash
+# macOS/Linux
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+## Run the Streamlit application
+
+```bash
 streamlit run frontend/streamlit_app.py
 ```
 
-Open the local URL printed by Streamlit.
+Upload a `.txt` or `.pdf` reference, or paste reference text; enter the AI answer; then select **Verify answer**. The workspace displays extraction status and preview, claim-level results, evidence, page citations, summary metrics, and JSON/PDF download actions. Sample cases can be loaded from the example selector, and **Clear workspace** resets the current inputs and results.
 
-The reference uploader accepts `.txt` and `.pdf` files. PDF text is extracted locally; evidence from a PDF includes its original 1-based page number. For text files and the text API, no page number is reported.
+The answer is limited to 20,000 characters, extracted reference text to 100,000 characters, and PDF files to 10 MiB.
 
-## Run the API
+## Run the FastAPI service
+
 ```bash
 uvicorn app.main:app --reload
 ```
-API docs: http://127.0.0.1:8000/docs
 
-The existing JSON endpoint remains available at `POST /api/v1/verify`. PDF documents can be submitted to `POST /api/v1/verify/upload` as multipart form data:
+Interactive API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+
+### Text verification
+
+`POST /api/v1/verify` accepts a JSON payload:
+
+```json
+{
+  "reference": "Refunds are available within 7 days.",
+  "answer": "Refunds are available within 30 days."
+}
+```
+
+### PDF verification
+
+`POST /api/v1/verify/upload` accepts multipart fields named `file`, `answer`, and optional `threshold`:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/v1/verify/upload \
@@ -46,41 +123,45 @@ curl -X POST http://127.0.0.1:8000/api/v1/verify/upload \
   -F "answer=Refunds are available within 30 days."
 ```
 
-The PDF upload endpoint accepts `.pdf` files up to 10 MiB. Extracted reference text is limited to 100,000 characters, matching the text endpoint; the answer is limited to 20,000 characters. The response includes `source_document` metadata and `evidence_pages` alongside the existing evidence strings when PDF page provenance is available. Invalid, corrupted, empty, or password-protected PDFs return a validation error with a readable detail message.
+The PDF response includes source-document metadata and adds `evidence_pages` for citations with known page provenance. The existing text endpoint and its response format remain available.
 
-## Run tests
+## Report exports
+
+The Streamlit workspace offers a JSON report and a formatted PDF report. The PDF includes the generation date and time, reference name, claim summary, individual claims and verdicts, explanations, heuristic scores, evidence and page citations, plus method limitations. Unicode text is supported by an embedded fallback font when needed.
+
+## Testing and checks
+
+Activate `.venv`, then run:
+
 ```bash
-pytest -q
+python -m pytest -q
+python -m compileall -q app frontend tests
+python -m pip check
 ```
 
-## API example
-```bash
-curl -X POST http://127.0.0.1:8000/api/v1/verify \
-  -H "Content-Type: application/json" \
-  -d '{"reference":"Refunds are available within 7 days.","answer":"Refunds are available within 30 days."}'
-```
-
-## Verdict definitions
-- **Supported:** strong textual overlap with a reference sentence.
-- **Partially supported:** some relevant overlap exists, but the complete claim is not established.
-- **Unsupported:** no sufficiently similar evidence sentence was found.
-- **Uncertain:** a weak possible match exists and needs human review.
+Tests cover the four verdicts, input validation, date/number/negation mismatches, evidence attribution, the original example cases, PDF extraction and failures, API uploads, PDF report generation, and Streamlit TXT/PDF flows.
 
 ## Method and limitations
-This is an intentionally deterministic baseline, not a factually complete natural-language inference model. It uses sentence segmentation, token overlap, and explicit handling of mismatched numbers, full dates, and negation. It can miss paraphrases, confuse related terms, mishandle complex multi-clause claims, and fail to reason about units, tables, or context. Its score is a heuristic similarity score, **not** a calibrated probability or truth score. A missing match means “not supported by this checker,” not necessarily “false.”
 
-PDF extraction uses PyMuPDF locally and reads selectable text page by page. It does not run OCR. Blank or image-only scanned PDFs with no text layer are rejected with a message that OCR is unavailable; when only some pages contain text, the app warns that other pages may be blank or scanned. Page references identify the PDF page containing the extracted evidence sentence and are not generated for pasted or TXT references.
+The checker uses sentence-level splitting and deterministic token-overlap scoring with explicit checks for numbers, full dates, and polarity conflicts. It is a heuristic, not a semantic entailment model or calibrated probability. It may miss paraphrases, confuse related wording, overlook multi-claim sentences, mishandle complex negation, and fail to reason about tables, units, or wider context.
 
-For production use, add stronger claim decomposition, semantic retrieval, contradiction detection, source span attribution, domain-specific rules, adversarial evaluation, and human review for high-impact decisions.
+PDF extraction reads selectable text page by page. OCR is not implemented. Blank or image-only scanned PDFs without a text layer receive a clear message; a PDF with some textless pages produces a warning. PDF layout and table reading may not preserve all relationships from the original page.
 
 ## Security and privacy
-- No external AI API is called.
-- Inputs are processed locally by this application.
-- Do not submit confidential, personal, or employer-restricted material.
-- The demo does not persist submitted text.
 
-## Assessment notes
-The core deliverable is the verifier function and its tests. The UI and API are supporting interfaces. Keep the implementation explainable and be ready to discuss false positives, false negatives, and improvements.
+- Documents are processed locally by this application; no external AI service is called.
+- Submitted content is not persisted by the demo application.
+- PDF uploads are limited to 10 MiB; extracted reference text and answers have explicit character limits.
+- Password-protected PDFs must be unlocked before upload.
+- Do not submit confidential, personal, or employer-restricted material unless your environment permits it.
+
+## Future improvements
+
+- Curated labelled evaluation data and precision/recall reporting
+- Better atomic claim decomposition and semantic retrieval
+- More robust table-aware extraction and source-span attribution
+- Deployment hardening, rate limits, and structured operational logging
 
 ## License
-MIT
+
+MIT. See [LICENSE](LICENSE).
