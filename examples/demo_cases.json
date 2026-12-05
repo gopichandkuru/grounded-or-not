@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Supported",
+    "reference": "The library allows each student to borrow 3 books.",
+    "answer": "Each student can borrow 3 books."
+  },
+  {
+    "name": "Unsupported",
+    "reference": "The library allows each student to borrow 3 books.",
+    "answer": "Each student can borrow 8 books."
+  },
+  {
+    "name": "Mixed",
+    "reference": "The library allows each student to borrow 3 books.",
+    "answer": "Each student can borrow 3 books. The library is open 24 hours."
+  }
+]
